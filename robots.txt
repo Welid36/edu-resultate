@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /data/
+Disallow: /results-system-V2/
+Sitemap: https://edu-resultates.vercel.app/sitemap.xml
