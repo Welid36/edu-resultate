@@ -1,106 +1,66 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title> — نتائج البكالوريا 2026 التكملية</title>
-<meta name="description" content="أفضل ثلاثة طلاب في كل شعبة على المستوى الوطني — امتحان شهادة البكالوريا 2026، الدورة العادية.">
-<link rel="icon" href="assets/logo.png">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-fr="Résultats du Bac 2026 — Rattrapage">نتائج البكالوريا 2026 — الدورة التكميلية</title>
+<meta name="description" content="ابحث برقم البكالوريا أو بالاسم، أو حدّد الولاية والشعبة.">
+<script src="js/lang.js"></script>
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<div class="paper-grain" aria-hidden="true"></div>
-
-<header class="site-header">
-  <div class="header-inner">
-    <div class="brand">
-      <img src="assets/logo.png" alt="" class="brand-seal" aria-hidden="true">
-      <div class="brand-text">
-        <span class="brand-title">بوابة نتائج البكالوريا</span>
-      </div>
-    </div>
-    <a href="index.html" class="btn-top" title="العودة إلى صفحة البحث">
-      <span class="btn-top-icon">🔎</span>
-      <span class="btn-top-label">البحث عن نتيجة</span>
-    </a>
-    
-  </div>
-</header>
-
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg width="43" height="43" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="14" fill="#006451"/><path d="M7 19 24 11 41 19 24 27Z" fill="#ffcf71"/><path d="M13 25v7q11 8 22 0v-7l-11 5Z" fill="white"/><path d="M40 20v11" stroke="#ffcf71" stroke-width="2"/></svg><span data-fr="Portail du Bac">بوابة البكالوريا</span></a>
+<nav aria-label="الصفحات" data-label="Navigation"><a href="index.html"><span data-fr="Session normale">الدورة العادية</span></a><a href="session.html" aria-current="page"><span data-fr="Rattrapage">الدورة التكميلية</span></a><a href="top.html"><svg class="trophy" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v5q0 7-6 7T6 8ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6M7 21h10"/></svg><span data-fr="Palmarès">الأوائل</span></a><a href="stats.html?cycle=session"><span data-fr="Statistiques">الإحصائيات</span></a></nav>
+<div class="actions"><button type="button" id="language" aria-label="Français">FR</button><button type="button" id="theme" aria-label="تبديل المظهر"><svg class="moon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="sun" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4"/></svg></button>
+</div></div></header>
 <main>
-
-  <section class="hero" id="hero">
-    <div class="hero-inner">
-      <h1 class="hero-title">استعلم عن نتيجتك</h1>
-      <p class="hero-sub">أدخل رقم الباكالوريا الخاص بك للاطلاع على نتيجة الدورة التكملية 2026 .</p>
-
-      <form id="search-form" class="search-card" autocomplete="off">
-        <div class="tabs" role="tablist" aria-label="طريقة البحث">
-          <button type="button" class="tab active" data-mode="numbac" role="tab" aria-selected="true">رقم الباكالوريا</button>
-          <button type="button" class="tab" data-mode="name" role="tab" aria-selected="false">الاسم الكامل</button>
-        </div>
-
-        <div class="field-row">
-          <input
-            id="search-input"
-            type="text"
-            inputmode="numeric"
-            placeholder="مثال: 12345"
-            aria-label="رقم الباكالوريا"
-            required>
-          <button type="submit" class="btn-search">
-            <span>بحث</span>
-          </button>
-        </div>
-        <p class="field-hint" id="field-hint">رقم الباكالوريا مكوّن من 5 أرقام فقط، ويوجد على استدعاء الامتحان.</p>
-      </form>
-
-      <p class="status-line" id="status-line" aria-live="polite"></p>
-    </div>
-  </section>
-
-  <section class="result-zone" id="result-zone" hidden>
-    <div class="result-card" id="result-card">
-      <!-- populated by js -->
-    </div>
-  </section>
-
-  <section class="about-strip">
-    <div class="about-inner" id="about-stats">
-      <div class="about-item">
-        <span class="about-num" id="stat-total">—</span>
-        <span class="about-label">مترشح ومترشحة مسجلون في قاعدة البيانات</span>
-      </div>
-      <div class="about-item">
-        <span class="about-num" id="stat-success">—</span>
-        <span class="about-label">نسبة النجاح في الدورة التكملية</span>
-      </div>
-      <div class="about-item">
-        <span class="about-num" id="stat-wilayas">—</span>
-        <span class="about-label">ولاية مغطاة عبر جميع مراكز الامتحان</span>
-      </div>
-      <div class="about-item">
-        <span class="about-num" id="stat-top">—</span>
-        <span class="about-label">أعلى معدل وطني في هذه الدورة</span>
-      </div>
-    </div>
-  </section>
-
+<section class="hero"><div class="wrap intro">
+<div class="lead"><div class="tag"><span data-fr="Mauritanie · Rattrapage"> · الدورة التكميلية</span></div>
+<h1><span data-fr="Résultats du Bac">نتائج البكالوريا</span> <b>2026</b></h1><p><span data-fr="Recherchez par numéro ou par nom, ou filtrez par wilaya et série.">ابحث برقم البكالوريا أو بالاسم، أو حدّد الولاية والشعبة.</span></p></div>
+<svg class="art" viewBox="0 0 430 250" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="cap" x2=".6" y2="1"><stop stop-color="#48b39c"/><stop offset="1" stop-color="#0a796b"/></linearGradient>
+<linearGradient id="side"><stop stop-color="#003b38"/><stop offset=".55" stop-color="#128877"/><stop offset="1" stop-color="#003d36"/></linearGradient>
+<linearGradient id="paper"><stop stop-color="#e2c99d"/><stop offset=".4" stop-color="#fff9dc"/><stop offset="1" stop-color="#e4c69d"/></linearGradient>
+<path id="spark" d="M0 -13 Q1 -1 11 0 Q1 1 0 13 Q-1 1 -11 0 Q-1 -1 0 -13" fill="#ffcf72"/>
+</defs>
+<g stroke="#99e3bd" opacity=".32"><circle cx="213" cy="134" r="109"/><circle cx="213" cy="134" r="125" stroke-dasharray="2 6"/><ellipse cx="209" cy="137" rx="187" ry="49" transform="rotate(-16 209 137)"/></g>
+<use href="#spark" x="83" y="75"/><use href="#spark" x="335" y="45"/><use href="#spark" x="377" y="159"/><use href="#spark" x="53" y="175"/>
+<ellipse cx="214" cy="226" rx="146" ry="14" fill="#002721" opacity=".45"/>
+<g stroke-linejoin="round" stroke-width="3">
+<path d="M85 184 221 160 339 180V204L211 232 85 207Q74 198 85 184" fill="#c67d30" stroke="#ffbe56"/>
+<path d="M211 211 338 184V201L211 228" fill="url(#paper)"/>
+<path d="M85 184 217 157 339 180 211 209Z" fill="#ffcf71" stroke="#ffe7a1"/>
+<path d="M110 159 210 135 320 156Q330 167 320 182L220 203 110 181" fill="url(#side)" stroke="#59c6a7"/>
+<path d="M111 162 220 182V200L111 178Z" fill="url(#paper)"/>
+<path d="M110 158 206 134 320 156 220 181Z" fill="url(#cap)" stroke="#65d1af"/>
+<path d="M146 84 284 83 281 137Q258 166 208 164Q162 161 145 137Z" fill="url(#side)" stroke="#64b99d"/>
+<path d="M145 130Q210 181 281 130" stroke="#ffcc69" stroke-width="5"/>
+<path d="M75 78 211 32 350 76V83L212 133 75 85Z" fill="#00342f" stroke="#83ceb4"/>
+<path d="M75 78 211 27 350 76 212 126Z" fill="url(#cap)" stroke="#9edcc0"/>
+<path d="M212 75 308 100V143" stroke="#ffd078" stroke-width="4"/>
+</g><g fill="#ffca67"><ellipse cx="212" cy="74" rx="10" ry="5"/><circle cx="308" cy="142" r="6"/><path d="M304 147 299 173Q308 177 317 173L312 147Z"/></g></svg>
+</div></section>
+<div class="wrap content">
+ <form class="panel" id="search-form" autocomplete="off">
+  <div class="tabs" aria-label="طريقة البحث" data-label="Mode de recherche" role="group">
+   <button type="button" class="tab active" data-mode="numbac" aria-pressed="true"><svg class="card" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 10h3M6 14h5M15 10h3M15 14h3"/></svg><span data-fr="Numéro du bac">رقم البكالوريا</span></button>
+   <button type="button" class="tab" data-mode="name" aria-pressed="false"><svg class="user" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0M4 21v-2q0-5 8-5t8 5v2"/></svg><span data-fr="Nom complet">الاسم الكامل</span></button>
+  </div>
+  <div class="field-row">
+   <input id="search-input" type="text" aria-label="رقم البكالوريا" aria-describedby="field-hint" inputmode="numeric" enterkeyhint="search" placeholder="أدخل رقم البكالوريا">
+   <button class="btn-search" type="submit"><svg class="search" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6"/></svg><span data-fr="Rechercher">بحث</span></button>
+  </div>
+  <p id="field-hint"></p>
+ </form>
+ <p role="status" id="status-line" aria-live="polite"></p>
+ <section id="result-zone" aria-live="polite" hidden><div class="panel" id="result-card"></div></section>
+ <section class="stats" aria-label="إحصائيات الدورة" data-label="Statistiques de la session"><div class="stat"><i><svg class="user" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0M4 21v-2q0-5 8-5t8 5v2"/></svg></i><div><strong dir="ltr" id="stat-total">—</strong><span><span data-fr="Candidats">عدد المترشحين</span></span></div></div><div class="stat"><i><svg class="chart" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M11 20V4M18 20V8M2 20h20"/></svg></i><div><strong dir="ltr" id="stat-success">—</strong><span><span data-fr="Taux de réussite">نسبة النجاح</span></span></div></div><div class="stat"><i><svg class="map" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22Q4 14 4 9a8 8 0 0 1 16 0Q20 14 12 22M15 9a3 3 0 1 0-6 0 3 3 0 1 0 6 0"/></svg></i><div><strong dir="ltr" id="stat-wilayas">—</strong><span><span data-fr="Wilayas">عدد الولايات</span></span></div></div><div class="stat"><i><svg class="trophy" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v5q0 7-6 7T6 8ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6M7 21h10"/></svg></i><div><strong dir="ltr" id="stat-top">—</strong><span><span data-fr="Meilleure moyenne">أعلى معدل</span></span></div></div></section></div>
 </main>
-
-<footer class="site-footer">
-  <p>هذه بوابة استعلام غير رسمية أُعدّت لعرض نتائج البكالوريا 2026 اعتمادًا على ملف النتائج المزوَّد. لأي اعتماد رسمي، يُرجى الرجوع إلى الجهات المختصة بوزارة التهذيب الوطني.</p>
-</footer>
-<!-- مكتبة القصاصات الملونة (Confetti) -->
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="js/session.js"></script>
-</body>
-</html>
- 
-
+<footer><span data-fr="Portail non officiel. Pour confirmer votre résultat, consultez le ministère mauritanien de l’Éducation nationale.">بوابة غير رسمية. لاعتماد النتيجة، يُرجى الرجوع إلى وزارة التهذيب الوطني الموريتانية.</span></footer>
+<script async src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js" data-source="data/output.json"></script>
+</body></html>

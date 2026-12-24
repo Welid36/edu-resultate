@@ -9,6 +9,7 @@
 (function () {
   "use strict";
 
+  const {t}=bacLang;
   const DATA_URL = "data/results.json";
   const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -26,7 +27,7 @@
   function fmtMoy(v) {
     const n = Number(v);
     if (Number.isNaN(n)) return String(v);
-    return n.toFixed(2).replace(".", "٫");
+    return n.toFixed(2).replace(".", t("٫",","));
   }
 
   function escapeHtml(s) {
@@ -38,10 +39,10 @@
   function podiumItemHTML(r, c, dicts, place) {
     const etab = dicts.etab[r[c.etab]];
     const wilaya = dicts.wilaya[r[c.wilaya]];
-    const nomAr = escapeHtml(r[c.nomAr]);
-    const nomFr = escapeHtml(r[c.nomFr]);
-    const etabLabel = escapeHtml(etab ? (etab[1] || etab[0]) : "");
-    const wilayaLabel = escapeHtml(wilaya ? wilaya[1] : "");
+    const nomAr = escapeHtml(t(r[c.nomAr],r[c.nomFr])||r[c.nomAr]||r[c.nomFr]);
+    const nomFr = escapeHtml(t(r[c.nomFr],r[c.nomAr]));
+    const etabLabel = escapeHtml(etab ? (t(etab[1],etab[0]) || etab[1] || etab[0]) : "");
+    const wilayaLabel = escapeHtml(wilaya ? t(wilaya[1],wilaya[0]) : "");
     return `
       <div class="podium-item rank-${place}">
         <span class="medal" aria-hidden="true">${MEDALS[place - 1]}</span>
@@ -58,13 +59,15 @@
       .join("");
     return `
       <div class="serie-block">
-        <h2 class="serie-block-title">${escapeHtml(meta[2])} <span class="fr">${escapeHtml(meta[1])}</span></h2>
+        <h2 class="serie-block-title">${escapeHtml(t(meta[2],meta[1]))} <span class="fr">${escapeHtml(t(meta[1],meta[2]))}</span></h2>
         <div class="podium">${items}</div>
       </div>`;
   }
 
+  let update=()=>setStatus(t("جارٍ تحميل قائمة الأوائل…","Chargement du palmarès…"),"is-loading");
+  document.addEventListener("baclanguage",()=>update());
   async function run() {
-    setStatus("جارٍ تحميل قائمة الأوائل…", "is-loading");
+    update();
     try {
       const res = await fetch(DATA_URL);
       if (!res.ok) throw new Error("network");
@@ -78,7 +81,7 @@
       const admisIdx = dicts.decision.indexOf("Admis");
       if (admisIdx === -1) {
         setStatus("");
-        els.board.innerHTML = `<div class="top-empty">لا توجد بيانات نجاح متاحة لعرض الأوائل.</div>`;
+        update=()=>{els.board.textContent=t("لا توجد بيانات نجاح متاحة لعرض الأوائل.","Aucun résultat disponible.")};update();
         return;
       }
 
@@ -94,24 +97,26 @@
       // ترتيب الشعب بنفس ترتيب ظهورها في قاموس البيانات
       const serieIdxs = Array.from(bySerie.keys()).sort((a, b) => a - b);
 
-      const blocks = serieIdxs
+      const groups = serieIdxs
         .map((sIdx) => {
           const top3 = bySerie
             .get(sIdx)
             .slice()
             .sort((a, b) => b[c.moy] - a[c.moy])
             .slice(0, 3);
-          return serieBlockHTML(sIdx, top3, c, dicts);
+          return [sIdx,top3];
         })
-        .join("");
-
-      els.board.innerHTML =
-        blocks || `<div class="top-empty">لا توجد بيانات كافية لعرض الأوائل.</div>`;
+        ;
+      update=()=>{
+        els.board.innerHTML=groups.map(([idx,list])=>serieBlockHTML(idx,list,c,dicts)).join("")||
+          t("لا توجد بيانات كافية لعرض الأوائل.","Aucun résultat disponible.");
+      };
+      update();
       setStatus("");
     } catch (err) {
-      setStatus("تعذّر تحميل بيانات الأوائل. تحقّق من الاتصال وأعد المحاولة.", "is-error");
+      update=()=>setStatus(t("تعذّر تحميل بيانات الأوائل. تحقّق من الاتصال وأعد المحاولة.","Impossible de charger le palmarès. Vérifiez la connexion et réessayez."),"is-error");
+      update();
     }
   }
-
   run();
 })();

@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>فحص البحث على الهاتف</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#faf6ec;color:#124c3a;font:16px/1.7 Arial,sans-serif}main{padding:12px}h1{font-size:21px;margin:0}button{font:inherit;color:white;background:#115944;border:0;border-radius:10px;padding:10px 14px;margin:5px 0}iframe{border:0;width:100%;height:75vh;display:block}p{margin:6px 0}output{display:block;white-space:pre-line}</style>
+<main><h1>فحص واجهة البحث</h1><p>اختر الدورة. بعد الفحص، جرّب اللمس والكتابة داخل الصفحة أدناه ودوّر الهاتف للتحقق من العرض الأفقي.</p>
+<button data-src="index.html">فحص العادية</button> <button data-src="session.html">فحص التكميلية</button><output aria-live="polite"></output></main>
+<iframe title="صفحة البحث"></iframe>
+<script>
+const out=document.querySelector('output'),frame=document.querySelector('iframe')
+let poll,ready=false,report=''
+function size(){
+ if(!ready)return
+ const d=frame.contentDocument
+ const w=d.documentElement.clientWidth
+ const inputs=[...d.querySelectorAll('button,input,select,summary')].map(e=>e.getBoundingClientRect()).filter(b=>b.width>0)
+ out.textContent=report+'\nعرض الصفحة '+w+' بكسل • '+(d.documentElement.scrollWidth<=w&&inputs.every(b=>b.left>=-1&&b.right<=w+1)?'العناصر داخل الشاشة':'يوجد تجاوز أفقي')+' • '+(inputs.every(b=>b.height>=44)?'ارتفاع الأزرار والحقول 44 بكسل على الأقل':'تحقق من حجم عناصر اللمس')
+}
+window.addEventListener('resize',()=>setTimeout(size,200))
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ clearInterval(poll);ready=false;out.textContent='جارٍ تحميل الدورة…'
+ frame.onload=()=>{
+ let attempts=0
+ clearInterval(poll)
+ poll=setInterval(()=>{
+ if(++attempts>120){clearInterval(poll);out.textContent='تعذّر إكمال الفحص. تحقق من موضع الملفات والاتصال.';return}
+ const d=frame.contentDocument
+ if(!d)return
+ const wil=d.querySelector('#filter-wilaya')
+ if(!wil||wil.disabled)return
+ clearInterval(poll)
+ d.querySelector('.advanced').open=true
+ const s=d.querySelector('#filter-serie'),e=d.querySelector('#filter-etab')
+ wil.selectedIndex=1;wil.dispatchEvent(new Event('change'))
+ report='عدد الولايات '+(wil.length-1)+' • الشعب في الولاية الأولى '+(s.length-1)+' • '+(e.disabled?'لا تتوفر مؤسسات لهذه الولاية':'المؤسسات المتاحة '+(e.length-1))
+ d.querySelector('#clear-filters').click()
+ ready=true;size()
+ },500)
+ }
+ frame.src=b.dataset.src
+})
+</script></html>
