@@ -2,7 +2,7 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
-from api.results import handler
+from api.results import LocalHandler as handler
 
 ROOT = Path(__file__).resolve().parent
 FILES = {"index.html", "session.html", "stats.html", "top.html", "favicon.svg",

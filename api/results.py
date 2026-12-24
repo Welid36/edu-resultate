@@ -151,44 +151,53 @@ def allowed(client):
         return _requests[client] <= 30
 
 
-class handler(BaseHTTPRequestHandler):
-    def reply(self, code, payload, public=False):
-        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "public, max-age=300" if public else "private, no-store")
-        self.send_header("X-Robots-Tag", "noindex")
-        self.end_headers()
-        self.wfile.write(body)
+def dispatch(method, query, client, content_type, body):
+    args = parse_qs(query)
+    cycle = args.get("cycle", ["regular"])[0]
+    if cycle not in SOURCES or method not in ("GET", "POST"):
+        return 400, {}
+    if method == "POST" and not allowed(client):
+        return 429, {}
+    try:
+        db = database(cycle)
+    except Exception:
+        return 503, {}
+    if method == "GET":
+        return 200, db.top if args.get("view") == ["top"] else db.summary
+    try:
+        if not 0 < len(body) <= 2048 or content_type != "application/json":
+            raise ValueError
+        return 200, db.search(**json.loads(body))
+    except (TypeError, ValueError):
+        return 400, {}
 
-    def handle_request(self, search):
-        args = parse_qs(urlsplit(self.path).query)
-        cycle = args.get("cycle", ["regular"])[0]
-        if cycle not in SOURCES:
-            return self.reply(400, {})
-        try:
-            db = database(cycle)
-        except Exception:
-            return self.reply(503, {})
-        if not search:
-            return self.reply(200, db.top if args.get("view") == ["top"] else db.summary, True)
-        try:
-            size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 2048 or self.headers.get_content_type() != "application/json":
-                raise ValueError
-            result = db.search(**json.loads(self.rfile.read(size)))
-        except (TypeError, ValueError):
-            return self.reply(400, {})
-        self.reply(200, result)
 
-    def do_GET(self):
-        self.handle_request(False)
+def app(environ, start_response):
+    from http import HTTPStatus
+    method = environ["REQUEST_METHOD"]
+    client = environ.get("HTTP_X_VERCEL_FORWARDED_FOR") or environ.get("HTTP_X_FORWARDED_FOR") or environ.get("REMOTE_ADDR", "")
+    size = int(environ.get("CONTENT_LENGTH") or 0)
+    body = environ["wsgi.input"].read(size) if 0 < size <= 2048 else b""
+    code, payload = dispatch(method, environ.get("QUERY_STRING", ""), client.split(",")[0],
+                             environ.get("CONTENT_TYPE", "").split(";")[0], body)
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    cache = "public, max-age=300" if method == "GET" and code == 200 else "private, no-store"
+    start_response(f"{code} {HTTPStatus(code).phrase}", [
+        ("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(data))),
+        ("Cache-Control", cache), ("X-Robots-Tag", "noindex")])
+    return [data]
 
-    def do_POST(self):
-        client = self.client_address[0]
-        if os.getenv("VERCEL") == "1":
-            client = self.headers.get("x-vercel-forwarded-for", client).split(",")[0]
-        if not allowed(client):
-            return self.reply(429, {})
-        self.handle_request(True)
+
+class LocalHandler(BaseHTTPRequestHandler):
+    def serve_api(self):
+        def respond(status, headers):
+            self.send_response(int(status.split()[0]))
+            for k, v in headers:
+                self.send_header(k, v)
+            self.end_headers()
+        chunks = app({"REQUEST_METHOD": self.command, "QUERY_STRING": urlsplit(self.path).query,
+                      "REMOTE_ADDR": self.client_address[0], "CONTENT_TYPE": self.headers.get_content_type(),
+                      "CONTENT_LENGTH": self.headers.get("Content-Length"), "wsgi.input": self.rfile}, respond)
+        self.wfile.write(chunks[0])
+
+    do_GET = do_POST = serve_api
