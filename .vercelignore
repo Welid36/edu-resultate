@@ -1,0 +1,10 @@
+private/
+data/
+results-system-V2/
+.upstream-review/
+*.xlsx
+.env*
+tests/
+optional/
+__pycache__/
+preview.py

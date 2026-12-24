@@ -1,9 +1,3 @@
-/* ============================================================
-   نتائج البكالوريا 2026 — منطق التطبيق
-   يحمّل data/results.json (نسخة مضغوطة بالفهرسة من results.xlsx)
-   ثم يبني فهرسًا للبحث برقم الباكالوريا أو بالاسم الكامل.
-   ============================================================ */
-
 (function () {
   "use strict";
 
@@ -11,6 +5,7 @@
   const DATA_URL = document.currentScript.dataset.source;
   let redraw=null, statusKey="", statusKind="";
   const messages={
+    "طلبات كثيرة. أعد المحاولة بعد دقيقة.":"Trop de demandes. Réessayez dans une minute.",
     "جارٍ تحميل قاعدة النتائج…":"Chargement des résultats…",
     "تعذّر تحميل ملف النتائج. تحقّق من الاتصال وأعد المحاولة.":"Chargement impossible. Vérifiez votre connexion et réessayez.",
     "أدخل رقمًا أو اسمًا أو اختر فلترًا واحدًا على الأقل.":"Saisissez un numéro, un nom ou choisissez au moins un filtre.",
@@ -30,13 +25,7 @@
 
   let mode = "numbac"; // or "name"
   let ready = false;
-  let admisIdx = -1;
-
-  // populated once data loads
-  let dicts = null;   // { wilaya, centre, etab, serie, lieu, decision }
-  let rows = [];       // array of raw row arrays
-  let colIndex = {};   // column name -> position in a row
-  let byNumBac = new Map(); // numbac string -> row array
+  let dicts, rows, summary, colIndex = {}, ticket = 0;
 
   /* ---------------- audio & confetti helper ---------------- */
 
@@ -84,10 +73,7 @@
       rows = payload.rows;
       payload.cols.forEach((name, i) => (colIndex[name] = i));
 
-      const nbIdx = colIndex["numbac"];
-      rows.forEach((r) => byNumBac.set(numberKey(r[nbIdx]), r));
-
-      computeRanks();
+      summary = payload;
       renderStats();
 
       ready = true;
@@ -111,18 +97,7 @@
   }
 
   function renderStats() {
-    const c = colIndex;
-    const total = rows.length;
-    let admisCount = 0;
-    let topMoy = null;
-
-    rows.forEach((r) => {
-      if (r[c.decision] === admisIdx) {
-        admisCount++;
-        if (topMoy === null || r[c.moy] > topMoy) topMoy = r[c.moy];
-      }
-    });
-
+    const {total, passed:admisCount, best:topMoy} = summary;
     const successRate = total ? ((admisCount / total) * 100).toFixed(2) : 0;
     const wilayaCount = dicts.wilaya.length;
 
@@ -131,59 +106,6 @@
     setText("stat-wilayas", fmtInt(wilayaCount));
     setText("stat-top", topMoy !== null ? fmtMoy(topMoy) + " / 20" : "—");
   }
-
-  /* ---------------- ranking ---------------- */
-
-  function computeRanks() {
-    const c = colIndex;
-    admisIdx = dicts.decision.indexOf("Admis");
-    if (admisIdx === -1) return;
-
-    const groups = {
-      nat: new Map(),
-      wil: new Map(),
-      cen: new Map(),
-      eta: new Map(),
-    };
-
-    function push(map, key, i, moy) {
-      let arr = map.get(key);
-      if (!arr) { arr = []; map.set(key, arr); }
-      arr.push({ i, moy });
-    }
-
-    rows.forEach((r, i) => {
-      if (r[c.decision] !== admisIdx) return;
-      const serie = r[c.serie];
-      const moy = r[c.moy];
-      push(groups.nat, serie, i, moy);
-      push(groups.wil, serie + "_" + r[c.wilaya], i, moy);
-      push(groups.cen, serie + "_" + r[c.centre], i, moy);
-      push(groups.eta, serie + "_" + r[c.etab], i, moy);
-    });
-
-    function assign(map, prop) {
-      map.forEach((arr) => {
-        arr.sort((a, b) => b.moy - a.moy);
-        let rank = 0;
-        let prevMoy = null;
-        arr.forEach((item, idx) => {
-          if (item.moy !== prevMoy) {
-            rank = idx + 1;
-            prevMoy = item.moy;
-          }
-          rows[item.i][prop] = { rank, total: arr.length };
-        });
-      });
-    }
-
-    assign(groups.nat, "__rankNat");
-    assign(groups.wil, "__rankWil");
-    assign(groups.cen, "__rankCen");
-    assign(groups.eta, "__rankEta");
-  }
-
-  /* ---------------- row -> record helpers ---------------- */
 
   function rec(r) {
     const c = colIndex;
@@ -194,7 +116,7 @@
 
     const decision = dicts.decision[r[c.decision]];
     return {
-      noreg: r[c.noreg],
+
       wilayaFr: wilaya[0], wilayaAr: wilaya[1],
       centreFr: centre[0], centreAr: centre[1],
       etabFr: etab[0], etabAr: etab[1],
@@ -204,24 +126,14 @@
 
       moy: r[c.moy],
       decision: decision,
-      rankNat: r.__rankNat || null,
-      rankWil: r.__rankWil || null,
-      rankCen: r.__rankCen || null,
-      rankEta: r.__rankEta || null,
+      rankNat: r[summary.cols.length+0] || null,
+      rankWil: r[summary.cols.length+1] || null,
+      rankCen: r[summary.cols.length+2] || null,
+      rankEta: r[summary.cols.length+3] || null,
     };
   }
 
   /* ---------------- search ---------------- */
-
-  function normalizeArabic(s) {
-    return String(s)
-      .normalize("NFD").replace(/[\u0300-\u036f\u064b-\u065fـ]/g,"").trim()
-      .replace(/[إأآا]/g, "ا")
-      .replace(/ى/g, "ي")
-      .replace(/ة/g, "ه")
-      .replace(/\s+/g, " ")
-      .toLowerCase();
-  }
 
   /* ---------------- rendering ---------------- */
 
@@ -390,9 +302,8 @@
     return (k==="serie" ? p[2]||p[1]||p[0] : p[1]||p[0]||"").trim();
   };
   const active = () => axes.filter(k=>controls[k].value!=="");
-  const matches = (row,filters) => filters.every(([col,v])=>row[col]===v);
-  const selected = keys => keys.map(k=>[colIndex[k],Number(controls[k].value)]);
   function clearDisplay(){
+    ticket++;
     redraw=null;
     els.resultZone.hidden=true;
     els.resultCard.innerHTML="";
@@ -417,7 +328,7 @@
     });
     const n=active().length;
     byId("active-count").textContent=n?String(n):"";
-    byId("filter-count").textContent=n?fmtInt(pool.length)+t(" مترشحًا ضمن الفلاتر"," candidats après filtrage"):t("يمكن الجمع بين الفلاتر أو استخدام أحدها.","Vous pouvez combiner les filtres.");
+    byId("filter-count").textContent=n?fmtInt(pool.reduce((n,r)=>n+r[3],0))+t(" مترشحًا ضمن الفلاتر"," candidats après filtrage"):t("يمكن الجمع بين الفلاتر أو استخدام أحدها.","Vous pouvez combiner les filtres.");
     byId("clear-filters").disabled=!n;
     if(!retain)clearDisplay();
   }
@@ -430,26 +341,50 @@
     refresh();
   };
   els.input.addEventListener("input",clearDisplay);
-  function showPage(list,page=0,repeat=false){
-    redraw=()=>showPage(list,page,true);
-    const size=15,from=page*size,end=Math.min(list.length,from+size);
+  async function search(params,page=0,back=null){
+    const id=++ticket;
+    setStatus("جارٍ تحميل قاعدة النتائج…","is-loading");
+    try {
+      const response=await fetch(DATA_URL,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...params,page})
+      });
+      if(response.status===429){
+        if(id===ticket)setStatus("طلبات كثيرة. أعد المحاولة بعد دقيقة.","is-error");
+        return;
+      }
+      if(!response.ok)throw Error();
+      const {rows:list,total}=await response.json();
+      if(id!==ticket)return;
+      setStatus("");
+      if(!list.length)setStatus("لا توجد نتائج مطابقة. تحقّق من البحث أو غيّر الفلاتر.","is-error");
+      else if(total===1)renderRecord(list[0],back);
+      else showPage(list,page,total,params);
+    }catch(error){
+      if(id===ticket)setStatus("تعذّر تحميل ملف النتائج. تحقّق من الاتصال وأعد المحاولة.","is-error");
+    }
+  }
+  function showPage(list,page,total,params,repeat=false){
+    redraw=()=>showPage(list,page,total,params,true);
+    const size=15,from=page*size,end=from+list.length;
     els.resultCard.innerHTML=`<div class="matches">
-      <div class="pager"><strong>${t("النتائج المطابقة","Résultats")} · ${fmtInt(list.length)}</strong>
+      <div class="pager"><strong>${t("النتائج المطابقة","Résultats")} · ${fmtInt(total)}</strong>
       <span>${from+1} – ${end}</span></div>
-      <div class="match-list">${list.slice(from,end).map((row,i)=>{
+      <div class="match-list">${list.map((row,i)=>{
         const c=colIndex;
         const context=axes.map(k=>title(k,row[c[k]])).filter(Boolean).map(safe).join(" · ");
-        return `<button type="button" class="rc-pick" data-index="${from+i}">
+        return `<button type="button" class="rc-pick" data-index="${i}">
         <span class="rc-pick-name">${safe(t(row[c.nomAr]||row[c.nomFr],row[c.nomFr]||row[c.nomAr]))}<small>${context}</small></span>
         <b dir="ltr">${safe(numberKey(row[c.numbac]))}</b></button>`;
       }).join("")}</div>
       <div class="pager"><button type="button" id="prev" ${page?"":"disabled"}>${t("السابق","Précédent")}</button>
-      <span>${page+1} / ${Math.ceil(list.length/size)}</span>
-      <button type="button" id="next" ${end===list.length?"disabled":""}>${t("التالي","Suivant")}</button></div></div>`;
-    byId("prev").onclick=()=>showPage(list,page-1);
-    byId("next").onclick=()=>showPage(list,page+1);
+      <span>${page+1} / ${Math.ceil(total/size)}</span>
+      <button type="button" id="next" ${end===total?"disabled":""}>${t("التالي","Suivant")}</button></div></div>`;
+    byId("prev").onclick=()=>search(params,page-1);
+    byId("next").onclick=()=>search(params,page+1);
     els.resultCard.querySelectorAll(".rc-pick").forEach(btn=>btn.onclick=()=>{
-      renderRecord(list[Number(btn.dataset.index)],()=>showPage(list,page));
+      const q=numberKey(list[Number(btn.dataset.index)][colIndex.numbac]);
+      search({q,mode:"numbac",filters:{}},0,()=>showPage(list,page,total,params));
     });
     els.resultZone.hidden=false;
     if(!repeat)els.resultZone.scrollIntoView({block:"start"});
@@ -458,26 +393,18 @@
     e.preventDefault();
     if(!ready)return;
     clearDisplay();
-    const q=els.input.value.trim(), filters=selected(active());
-    if(!q&&!filters.length){
+    const q=els.input.value.trim(), filters=Object.fromEntries(active().map(k=>[k,Number(controls[k].value)]));
+    if(!q&&!active().length){
       setStatus("أدخل رقمًا أو اسمًا أو اختر فلترًا واحدًا على الأقل.","is-error");
       return;
     }
-    let hits;
+
     if(q && mode==="numbac"){
       if(!/^[0-9٠-٩۰-۹]{1,5}$/.test(q)){
         setStatus("أدخل رقم البكالوريا من خانة إلى خمس خانات.","is-error");return;
       }
-      const row=byNumBac.get(numberKey(q));
-      hits=row&&matches(row,filters)?[row]:[];
-    }else{
-      const text=normalizeArabic(q), c=colIndex;
-      hits=rows.filter(r=>matches(r,filters)&&(!text||
-        normalizeArabic(r[c.nomAr]||"").includes(text)||normalizeArabic(r[c.nomFr]||"").includes(text)));
     }
-    if(!hits.length)setStatus("لا توجد نتائج مطابقة. تحقّق من البحث أو غيّر الفلاتر.","is-error");
-    else if(hits.length===1)renderRecord(hits[0]);
-    else showPage(hits);
+    search({q,mode,filters});
   });
   document.addEventListener("baclanguage",()=>{
     labelMode();
