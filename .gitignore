@@ -1,0 +1,9 @@
+private/
+*.xlsx
+data/*.json
+results-system-V2/
+.upstream-review/
+__pycache__/
+.env*
+public/
+.vercel/
