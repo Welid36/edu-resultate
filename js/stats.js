@@ -28,16 +28,16 @@
     if(!db){$('charts').innerHTML='';return}
     $('series').value=series;$('region').value=region;
     $('series').onchange=$('region').onchange=()=>{series=$('series').value;region=$('region').value;limit=15;query='';render()};
-    const group=new Map(),c=db.c,admis=db.dicts.decision.indexOf('Admis');
+    const group=new Map(),c=db.c;
     let total=0,pass=0;
     for(const row of db.rows){
       if(series!==''&&row[c.serie]!==+series||region!==''&&row[c.wilaya]!==+region)continue;
-      const ok=row[c.decision]===admis;
-      total++;if(ok)pass++;
+      const [, , , count, passed]=row;
+      total+=count;pass+=passed;
       const i=row[c[axis]];
       if(!db.dicts[axis][i].some(Boolean))continue;
       if(!group.has(i))group.set(i,{i,n:0,p:0});
-      const g=group.get(i);g.n++;if(ok)g.p++;
+      const g=group.get(i);g.n+=count;g.p+=passed;
     }
     reference=total?100*pass/total:0;
     ranked=Array.from(group.values()).sort((a,b)=>b.p*a.n-a.p*b.n||b.n-a.n||a.i-b.i);
@@ -82,7 +82,7 @@
   async function load(){
     const ticket=++request;error=false;db=null;render();
     try{
-      const response=await fetch(cycle==='session'?'data/output.json':'data/results.json');
+      const response=await fetch('/api/results?cycle='+cycle);
       if(!response.ok)throw Error();
       const data=await response.json();
       if(ticket!==request)return;
