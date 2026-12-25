@@ -30,7 +30,9 @@ class Portal(unittest.TestCase):
         self.assertEqual(ranks("3"), [4, 1, 4, 4])
         self.assertEqual(ranks("4"), [None]*4)
         self.assertEqual(ranks("18"), [1]*4)
-        self.assertEqual([r[7] for r in self.db.top["rows"]], [18,18,14,11])
+        self.assertEqual([r[-1] for r in self.db.top["rows"]], [18,18,14,11])
+        self.assertEqual(self.db.search("2",filters={})["rows"][0][3],["A","A"])
+        self.assertEqual(self.db.search("2",filters={})["rows"][0][8],"Admis")
 
     def test_pagination_and_filters(self):
         for q in ("احمد", "emile"):
@@ -48,6 +50,22 @@ class Portal(unittest.TestCase):
         self.assertEqual(sum(row[3] for row in summary["rows"]),19)
         self.assertEqual(sum(row[4] for row in summary["rows"]),18)
         self.assertNotIn("Émile",json.dumps(summary,ensure_ascii=False))
+
+    def test_compact_snapshot_matches_original(self):
+        # Compare the same source before and after removing unused columns.
+        for cycle in ("regular", "session"):
+            if not (ROOT / "private" / ("results.json" if cycle == "regular" else "output.json")).exists():
+                self.skipTest("private snapshots unavailable")
+            original = database(cycle)
+            compact = Results({
+                "cols": FIELDS,
+                "dicts": original.dicts,
+                "rows": [[row[original.c[k]] for k in FIELDS] for row in original.rows],
+            })
+            self.assertTrue(original.summary == compact.summary)
+            self.assertTrue(original.top == compact.top)
+            self.assertTrue(all(original.detail(row) == compact.detail(compact.by_number[key])
+                                for key, row in original.by_number.items()))
 
     def test_private_files(self):
         server = ThreadingHTTPServer(("127.0.0.1",0),Preview)
@@ -74,4 +92,6 @@ class Portal(unittest.TestCase):
             self.assertEqual(db.summary["passed"],passed)
             self.assertEqual(sum(r[4] for r in db.summary["rows"]),passed)
             self.assertLess(len(json.dumps(db.summary,ensure_ascii=False).encode()),80000)
-            self.assertTrue(all(r[6] is None for r in db.top["rows"]))
+            self.assertNotIn("numbac", db.top["cols"])
+            self.assertNotIn("centre", db.summary["dicts"])
+            self.assertLess(len(json.dumps(db.top,ensure_ascii=False).encode()), 8000)

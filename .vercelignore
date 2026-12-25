@@ -8,3 +8,5 @@ tests/
 optional/
 __pycache__/
 preview.py
+*.zip
+fonts/*.ttf

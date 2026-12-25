@@ -2,7 +2,7 @@
   "use strict";
 
   const {t}=bacLang;
-  const DATA_URL = document.currentScript.dataset.source;
+  const DATA_URL = document.currentScript.dataset.source + "&v=2";
   let redraw=null, statusKey="", statusKind="";
   const messages={
     "طلبات كثيرة. أعد المحاولة بعد دقيقة.":"Trop de demandes. Réessayez dans une minute.",
@@ -110,11 +110,11 @@
   function rec(r) {
     const c = colIndex;
     const wilaya = dicts.wilaya[r[c.wilaya]];
-    const centre = dicts.centre[r[c.centre]];
+    const centre = r[c.centre];
     const etab = dicts.etab[r[c.etab]];
     const serie = dicts.serie[r[c.serie]];
 
-    const decision = dicts.decision[r[c.decision]];
+    const decision = r[c.decision];
     return {
 
       wilayaFr: wilaya[0], wilayaAr: wilaya[1],

@@ -10,7 +10,6 @@ xlsx_to_json.py
     python3 xlsx_to_json.py input.xlsx output.json
 
 أعمدة ملف الإكسل المتوقعة (أسماء الرؤوس في الصف الأول):
-    noreg        رقم التسجيل (اختياري، رقم تسلسلي)
     wilayaFr     الولاية بالفرنسية
     wilayaAr     الولاية بالعربية
     centreFr     مركز الامتحان بالفرنسية
@@ -23,8 +22,6 @@ xlsx_to_json.py
     serieAr      الشعبة بالعربية (اختياري)
     nomFr        الاسم الكامل بالفرنسية
     nomAr        الاسم الكامل بالعربية
-    lieuFr       مكان الازدياد بالفرنسية
-    lieuAr       مكان الازدياد بالعربية
     moy          المعدل العام
     decision     القرار (Admis, Ajourné, Sessionnaire, Absent, ...)
 
@@ -49,7 +46,6 @@ import pandas as pd
 #    عدّل هذه القوائم إن كانت رؤوس أعمدة ملفك مختلفة.
 # ---------------------------------------------------------------- #
 HEADER_ALIASES = {
-    "noreg":     ["noreg", "no_reg", "no reg", "num", "n°", "nodoss", "no_doss", "n° dossier", "numero dossier"],
     "wilayaFr":  ["wilayafr", "wilaya_fr", "wilaya fr", "wilaya"],
     "wilayaAr":  ["wilayaar", "wilaya_ar", "wilaya ar", "الولاية"],
     "centreFr":  ["centrefr", "centre_fr", "centre fr", "centre", "centre examen_fr", "centre examen fr"],
@@ -62,22 +58,14 @@ HEADER_ALIASES = {
     "serieAr":   ["seriear", "serie_ar", "serie ar", "الشعبة"],
     "nomFr":     ["nomfr", "nom_fr", "nom fr", "nom"],
     "nomAr":     ["nomar", "nom_ar", "nom ar", "الاسم"],
-    "lieuFr":    ["lieufr", "lieu_fr", "lieu fr", "lieu", "lieun_fr", "lieun fr"],
-    "lieuAr":    ["lieuar", "lieu_ar", "lieu ar", "مكان الازدياد", "lieunn_ar", "lieunn ar"],
-    "moy":       ["moy", "moyenne", "المعدل", "moy bac_session", "moy bac session", "moy_bac_session"],
+    "moy":       ["moy", "moyenne", "المعدل", "moy_bac", "moy bac_session", "moy bac session", "moy_bac_session"],
     "decision":  ["decision", "décision", "القرار"],
 }
 
-# ملاحظة: numbac و noreg قد يتشاركان نفس عمود المصدر (مثلاً NODOSS) في بعض
-# الملفات — هذا مقصود، السكربت يملأ العمودين من نفس المصدر إذا لم يوجد كل
-# منهما على حدة.
-
-# الأعمدة الإلزامية فقط. etabFr/etabAr و serieFr/serieAr و noreg اختيارية:
-# إن لم توجد، تُترك فارغة أو تُشتق تلقائيًا (انظر SERIE_CODE_TABLE أدناه).
 REQUIRED = [
     "wilayaFr", "wilayaAr", "centreFr", "centreAr",
     "numbac", "serieCode", "nomFr", "nomAr",
-    "lieuFr", "lieuAr", "moy", "decision",
+    "moy", "decision",
 ]
 
 # جدول تحويل رمز الشعبة -> (بالفرنسية، بالعربية)، يُستعمل فقط إذا كان
@@ -95,7 +83,7 @@ SERIE_CODE_TABLE = {
 
 def norm_header(h: str) -> str:
     h = unicodedata.normalize("NFKC", str(h)).strip().lower()
-    return h
+    return " ".join(h.split())
 
 
 def build_column_map(df_columns):
@@ -164,7 +152,9 @@ def to_num(v):
 
 def convert(input_path: Path, output_path: Path):
     print(f"جارٍ قراءة {input_path} ...")
-    df = pd.read_excel(input_path)
+    if input_path.resolve() == output_path.resolve() or output_path.suffix.lower() != ".json":
+        raise SystemExit("اختر ملف JSON منفصلًا للإخراج.")
+    df = pd.read_excel(input_path, dtype=str, keep_default_na=False)
     print(f"عدد الصفوف: {len(df)}")
 
     colmap = build_column_map(df.columns)
@@ -174,10 +164,10 @@ def convert(input_path: Path, output_path: Path):
     centre_idx = DictIndex()
     etab_idx = DictIndex()
     serie_idx = DictIndex()
-    lieu_idx = DictIndex()
     decision_idx = DictIndex()
 
     rows = []
+    seen = set()
     skipped = 0
 
     for i, row in df.iterrows():
@@ -185,6 +175,9 @@ def convert(input_path: Path, output_path: Path):
         if not numbac:
             skipped += 1
             continue
+        if not numbac.isdecimal() or len(numbac)>5 or int(numbac) in seen:
+            raise SystemExit(f"رقم بكالوريا مكرر أو غير صالح في الصف {i+2}")
+        seen.add(int(numbac))
 
         wilaya_i = wilaya_idx.get((to_str(row[colmap["wilayaFr"]]), to_str(row[colmap["wilayaAr"]])))
         centre_i = centre_idx.get((to_str(row[colmap["centreFr"]]), to_str(row[colmap["centreAr"]])))
@@ -203,22 +196,13 @@ def convert(input_path: Path, output_path: Path):
             serie_fr, serie_ar = SERIE_CODE_TABLE.get(code.upper(), (code, code))
         serie_i = serie_idx.get((code, serie_fr, serie_ar))
 
-        lieu_i = lieu_idx.get((to_str(row[colmap["lieuFr"]]), to_str(row[colmap["lieuAr"]])))
         decision_i = decision_idx.get((to_str(row[colmap["decision"]]),))
 
-        if "noreg" in colmap:
-            noreg = to_str(row[colmap["noreg"]])
-        else:
-            noreg = str(i + 1)
-        try:
-            noreg = int(noreg)
-        except ValueError:
-            noreg = i + 1
-
-        moy = to_num(row[colmap["moy"]])
+        moy = to_num(to_str(row[colmap["moy"]]).replace(",", "."))
+        if moy is None or not 0 <= moy <= 20:
+            raise SystemExit(f"معدل غير صالح في الصف {i+2}")
 
         rows.append([
-            noreg,
             wilaya_i,
             centre_i,
             etab_i,
@@ -226,7 +210,6 @@ def convert(input_path: Path, output_path: Path):
             serie_i,
             to_str(row[colmap["nomFr"]]),
             to_str(row[colmap["nomAr"]]),
-            lieu_i,
             moy,
             decision_i,
         ])
@@ -241,14 +224,16 @@ def convert(input_path: Path, output_path: Path):
             "centre": centre_idx.values,
             "etab": etab_idx.values,
             "serie": serie_idx.values,
-            "lieu": lieu_idx.values,
             "decision": decision_values_flat,
         },
-        "cols": ["noreg", "wilaya", "centre", "etab", "numbac", "serie",
-                 "nomFr", "nomAr", "lieu", "moy", "decision"],
+        "cols": ["wilaya", "centre", "etab", "numbac", "serie",
+                 "nomFr", "nomAr", "moy", "decision"],
         "rows": rows,
     }
 
+    if not rows or skipped:
+        raise SystemExit(f"لم يُحفظ الملف. عدد السجلات {len(rows)}، وعدد الصفوف بلا رقم {skipped}.")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
@@ -256,15 +241,12 @@ def convert(input_path: Path, output_path: Path):
 
     print(f"تم إنشاء {output_path}")
     print(f"  - عدد النتائج المحوّلة: {len(rows)}")
-    if skipped:
-        print(f"  - عدد الصفوف المتجاهلة (بدون رقم باكالوريا): {skipped}")
     if not has_etab:
         print("  - تنبيه: لا يوجد عمود مؤسسة (etabFr/etabAr) في هذا الملف، تُرك فارغًا.")
     print(f"  - عدد الولايات: {len(wilaya_idx.values)}")
     print(f"  - عدد مراكز الامتحان: {len(centre_idx.values)}")
     print(f"  - عدد المؤسسات: {len(etab_idx.values)}")
     print(f"  - عدد الشعب: {len(serie_idx.values)}")
-    print(f"  - عدد أماكن الازدياد: {len(lieu_idx.values)}")
     print(f"  - القرارات: {decision_values_flat}")
 
 
@@ -276,4 +258,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

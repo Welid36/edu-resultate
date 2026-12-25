@@ -2,7 +2,7 @@
   "use strict";
 
   const {t}=bacLang;
-  const DATA_URL = "/api/results?view=top";
+  const DATA_URL = "/api/results?view=top&v=2";
   const MEDALS = ["🥇", "🥈", "🥉"];
 
   const els = {
@@ -70,17 +70,9 @@
       const c = {};
       payload.cols.forEach((name, i) => (c[name] = i));
 
-      const admisIdx = dicts.decision.indexOf("Admis");
-      if (admisIdx === -1) {
-        setStatus("");
-        update=()=>{els.board.textContent=t("لا توجد بيانات نجاح متاحة لعرض الأوائل.","Aucun résultat disponible.")};update();
-        return;
-      }
-
       // تجميع الناجحين حسب الشعبة
       const bySerie = new Map();
       rows.forEach((r) => {
-        if (r[c.decision] !== admisIdx) return;
         const s = r[c.serie];
         if (!bySerie.has(s)) bySerie.set(s, []);
         bySerie.get(s).push(r);
@@ -89,16 +81,7 @@
       // ترتيب الشعب بنفس ترتيب ظهورها في قاموس البيانات
       const serieIdxs = Array.from(bySerie.keys()).sort((a, b) => a - b);
 
-      const groups = serieIdxs
-        .map((sIdx) => {
-          const top3 = bySerie
-            .get(sIdx)
-            .slice()
-            .sort((a, b) => b[c.moy] - a[c.moy])
-            .slice(0, 3);
-          return [sIdx,top3];
-        })
-        ;
+      const groups = serieIdxs.map(idx=>[idx,bySerie.get(idx)]);
       update=()=>{
         els.board.innerHTML=groups.map(([idx,list])=>serieBlockHTML(idx,list,c,dicts)).join("")||
           t("لا توجد بيانات كافية لعرض الأوائل.","Aucun résultat disponible.");

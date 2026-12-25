@@ -1,5 +1,5 @@
-@font-face{font-family:Kufi;src:url(../fonts/Regular.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:Kufi;src:url(../fonts/Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Kufi;src:url(../fonts/Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Kufi;src:url(../fonts/Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{
  --page:#f3f8f7;--card:#fff;--text:#103f39;--sub:#526c69;--line:#d9e6e2;--accent:#00735e;
  --btn:#006d57;--btnText:white;--mint:#e3f6ef;--honey:#fff2d9;--gold:#89580a;--red:#b8362a;
@@ -37,12 +37,14 @@ nav [aria-current]{color:var(--accent);border-color:currentColor}
 #theme{justify-content:center;width:46px;border:1px solid var(--line);border-radius:13px;color:var(--accent)}
 #theme:hover{background:var(--mint)}
 [data-theme=dark] #theme{color:var(--gold)}
-.hero{background:radial-gradient(circle at 24% 48%,#0b7262,transparent 36%),linear-gradient(110deg,#004b43,#003e38);color:white;overflow:hidden}
-[data-theme=dark] .hero{background:radial-gradient(circle at 24% 48%,#125347,transparent 40%),linear-gradient(115deg,#0b3734,#082623)}
+.hero{--focus:24%;--base:#00473f;--light:#197769;background:radial-gradient(ellipse 34% 90% at var(--focus) 44%,var(--light),transparent),var(--base);color:white;overflow:hidden}
+[data-theme=dark] .hero{--base:#092c29;--light:#154b43}
 .intro{position:relative;min-height:320px;padding-bottom:54px}
-.intro::before{content:"";position:absolute;inset:-40% -50% -40% 60%;transform:rotate(35deg);background:repeating-linear-gradient(90deg,#fff1 0 1px,transparent 1px 24px),repeating-linear-gradient(#fff1 0 1px,transparent 1px 24px);-webkit-mask-image:linear-gradient(90deg,transparent,black);pointer-events:none}
+
 .lead{width:60%;position:relative}
-.art{width:40%;max-height:254px}
+.art{width:40%;max-height:254px;opacity:.76;pointer-events:none}
+.art>use{opacity:.45}
+.art>g:first-of-type{opacity:.16}
 .tag{font-size:14px;color:#ffda89;font-weight:700}
 .tag::before{content:"";width:28px;height:2px;margin-inline-end:11px;background:currentColor}
 h1{font-size:clamp(30px,3.5vw,47px);line-height:1.6;margin:8px 0}
@@ -125,7 +127,7 @@ footer{margin:38px auto 0;border-top:1px solid var(--line);text-align:center;pad
  .brand{font-size:16px}.brand svg{width:38px}
  nav a{font-size:12px;padding-inline:0}nav svg{display:none}
  .intro{min-height:0;padding:26px 0 69px}
- .art{position:absolute;width:92px;top:4px;left:0}
+ .art{position:absolute;width:92px;top:4px;left:0;opacity:.54}
  .lead{width:100%}.tag{font-size:12px}.tag::before{width:18px}
  h1{font-size:clamp(23px,6.6vw,31px);margin:28px 0 4px}
  .lead p{font-size:13px}
@@ -155,9 +157,9 @@ footer{margin:38px auto 0;border-top:1px solid var(--line);text-align:center;pad
 #language:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .rc-pick{text-align:start}
 html[lang=fr] body{font-family:"Segoe UI",Arial,Kufi,sans-serif;line-height:1.6}
-html[lang=fr] .intro::before{inset:-40% 60% -40% -50%}
-html[lang=fr] .hero{background:radial-gradient(circle at 76% 48%,#0b7262,transparent 36%),linear-gradient(250deg,#004b43,#003e38)}
-html[lang=fr][data-theme=dark] .hero{background:radial-gradient(circle at 76% 48%,#125347,transparent 40%),linear-gradient(250deg,#0b3734,#082623)}
+
+html[lang=fr] .hero{--focus:76%}
+
 html[lang=fr] .rc-name-fr,html[lang=fr] .fr{direction:rtl;unicode-bidi:isolate;text-align:left}
 html[lang=ar] .rc-name-fr,html[lang=ar] .fr{direction:ltr;unicode-bidi:isolate;text-align:right}
 .podium-name .fr{display:block;text-align:center!important}

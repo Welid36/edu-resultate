@@ -7,7 +7,7 @@ from api.results import LocalHandler as handler
 ROOT = Path(__file__).resolve().parent
 FILES = {"index.html", "session.html", "stats.html", "top.html", "favicon.svg",
          "robots.txt", "sitemap.xml", "assets/logo.png", "css/style.css"}
-for folder, pattern in (("js", "*.js"), ("fonts", "*.ttf")):
+for folder, pattern in (("js", "*.js"), ("fonts", "*.woff2")):
     FILES.update(p.relative_to(ROOT).as_posix() for p in (ROOT / folder).glob(pattern))
 
 

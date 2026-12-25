@@ -64,10 +64,13 @@ class Results:
             scores.sort()
         best = [r for group in leaders.values()
                 for r in sorted(group, key=lambda x: -x[c["moy"]])[:3]]
-        self.top = {"dicts": self.dicts, "cols": FIELDS,
-                    "rows": [[r[c[k]] if k != "numbac" else None for k in FIELDS] for r in best]}
+        # The podium only needs labels for the schools and regions represented.
+        labels = {k: {r[c[k]]: self.dicts[k][r[c[k]]] for r in best} for k in AXES}
+        podium = (*AXES, "nomAr", "nomFr", "moy")
+        self.top = {"dicts": labels, "cols": podium,
+                    "rows": [[r[c[k]] for k in podium] for r in best]}
         self.summary = {
-            "dicts": self.dicts, "cols": FIELDS,
+            "dicts": {k:self.dicts[k] for k in AXES}, "cols": FIELDS,
             "rows": [[*k, *v] for k, v in counts.items()],
             "total": len(self.rows), "passed": total_passed,
             "best": max((r[c["moy"]] for r in best), default=None)
@@ -77,7 +80,8 @@ class Results:
         return row[self.c["serie"]], axis, row[self.c[axis]] if axis else None
 
     def detail(self, row):
-        values = [row[self.c[k]] for k in FIELDS]
+        values = [self.dicts[k][row[self.c[k]]] if k in ("centre","decision")
+                  else row[self.c[k]] for k in FIELDS]
         for axis in RANKS.values():
             scores = self.groups.get(self.group(row, axis))
             if scores and self.dicts["decision"][row[self.c["decision"]]] == "Admis":
@@ -131,7 +135,8 @@ def database(cycle):
             raw = response.read(12_000_000)
     else:
         raw = (Path(__file__).resolve().parents[1] / "private" / filename).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != digest:
+    # Local previews read the user's latest conversion. Pin remote downloads.
+    if url and hashlib.sha256(raw).hexdigest() != digest:
         raise RuntimeError("unexpected snapshot")
     return Results(json.loads(raw))
 
